@@ -51,12 +51,12 @@ int get_interface_addr(const char *name, struct IPInfo *ret)
     fgets(buffer, sizeof(buffer), routefp);
 
     while (fgets(buffer, sizeof(buffer), routefp)) {
-        unsigned dest;
+        uint32_t dest;
         struct sockaddr_in gateway;
         char local_name[30] = { 0 };
 
         if (
-            sscanf(buffer, "%s %x %x", local_name, &dest, &gateway.sin_addr.s_addr) < 3
+            sscanf(buffer, "%s %"SCNx32" %"SCNx32"", local_name, &dest, &gateway.sin_addr.s_addr) < 3
         ) {
             perror("could not parse route file");
             fclose(routefp);

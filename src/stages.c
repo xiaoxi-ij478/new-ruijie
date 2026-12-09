@@ -495,7 +495,7 @@ int stage3(struct AppInfo *app_info)
                 fputs("remote report sam encrypt key: ", stdout);
 
                 for (unsigned i = 0; i < 8; i++)
-                    printf("%02"PRIu8, GET_U8_AT(i));
+                    printf("%02"PRIx8, GET_U8_AT(i));
 
                 putchar('\n');
                 break;
@@ -510,7 +510,7 @@ int stage3(struct AppInfo *app_info)
                 fputs("remote report sam encrypt iv: ", stdout);
 
                 for (unsigned i = 0; i < 8; i++)
-                    printf("%02"PRIu8, GET_U8_AT(i));
+                    printf("%02"PRIx8, GET_U8_AT(i));
 
                 putchar('\n');
                 break;
@@ -599,7 +599,7 @@ int stage3(struct AppInfo *app_info)
             case 0x80:
                 app_info->direct_comm_info.sam_direct_comm_heartbeat_flags = GET_U8_AT(0);
                 printf(
-                    "remote report direct communication heartbeat flags: %"PRIu32"\n",
+                    "remote report direct communication heartbeat flags: %"PRIx32"\n",
                     app_info->direct_comm_info.sam_direct_comm_heartbeat_flags
                 );
                 break;
