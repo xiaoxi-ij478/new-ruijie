@@ -471,9 +471,10 @@ int stage3(struct AppInfo *app_info)
                 break;
 
             case 0x5a:
+                app_info->direct_comm_info.sam_addr.sin_port = GET_U32_AT(0);
                 printf(
                     "remote report sam server port: %"PRIu32"\n",
-                    app_info->direct_comm_info.sam_addr.sin_port = GET_U32_AT(0)
+                    app_info->direct_comm_info.sam_addr.sin_port
                 );
                 break;
 
@@ -591,7 +592,7 @@ int stage3(struct AppInfo *app_info)
                 app_info->direct_comm_info.sam_direct_comm_supported_highest_version =
                     GET_U8_AT(0);
                 printf(
-                    "remote report direct communication highest version supported: %"PRIu32"\n",
+                    "remote report direct communication highest version supported: %"PRIu8"\n",
                     app_info->direct_comm_info.sam_direct_comm_supported_highest_version
                 );
                 break;
@@ -599,7 +600,7 @@ int stage3(struct AppInfo *app_info)
             case 0x80:
                 app_info->direct_comm_info.sam_direct_comm_heartbeat_flags = GET_U8_AT(0);
                 printf(
-                    "remote report direct communication heartbeat flags: %"PRIx32"\n",
+                    "remote report direct communication heartbeat flags: %"PRIx8"\n",
                     app_info->direct_comm_info.sam_direct_comm_heartbeat_flags
                 );
                 break;
