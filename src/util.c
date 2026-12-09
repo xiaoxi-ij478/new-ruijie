@@ -351,19 +351,6 @@ int append_private_properties(
                     }
             }
 
-            whirlpool_ctx wctx;
-            rhash_whirlpool_init_Vz(&wctx);
-            rhash_whirlpool_update_Vz(&wctx, whbuf, whbuf_length);
-            rhash_whirlpool_final_Vz(&wctx, whash);
-
-            for (unsigned i = 0, whash_length = 0; i < sizeof(whash); i++) {
-                unsigned char upper = whash[i] >> 4, lower = whash[i] & 0xF;
-                whash_ascii[whash_length++] = upper >= 10 ? upper - 10 + 'a' : upper + '0';
-                whash_ascii[whash_length++] = lower >= 10 ? lower - 10 + 'a' : lower + '0';
-            }
-
-            PUT_STRING(whash_ascii);
-
         } else {
             unsigned char mhash1[16], mhash2[16];
             md5_ctx mctx1, mctx2;
@@ -386,20 +373,20 @@ int append_private_properties(
             for (unsigned i = 1; i < sizeof(app_info->md5_challenge); i += 2)
                 PUT_WHBUF(0);
 
-            whirlpool_ctx wctx;
-            rhash_whirlpool_init_Vz(&wctx);
-            rhash_whirlpool_update_Vz(&wctx, whbuf, whbuf_length);
-            rhash_whirlpool_final_Vz(&wctx, whash);
-
-            for (unsigned i = 0, whash_length = 0; i < sizeof(whash); i++) {
-                unsigned char upper = whash[i] >> 4, lower = whash[i] & 0xF;
-                whash_ascii[whash_length++] = upper >= 10 ? upper - 10 + 'a' : upper + '0';
-                whash_ascii[whash_length++] = lower >= 10 ? lower - 10 + 'a' : lower + '0';
-            }
-
-            PUT_STRING(whash_ascii);
         }
 
+        whirlpool_ctx wctx;
+        rhash_whirlpool_init_Vz(&wctx);
+        rhash_whirlpool_update_Vz(&wctx, whbuf, whbuf_length);
+        rhash_whirlpool_final_Vz(&wctx, whash);
+
+        for (unsigned i = 0, whash_length = 0; i < sizeof(whash); i++) {
+            unsigned char upper = whash[i] >> 4, lower = whash[i] & 0xF;
+            whash_ascii[whash_length++] = upper >= 10 ? upper - 10 + 'a' : upper + '0';
+            whash_ascii[whash_length++] = lower >= 10 ? lower - 10 + 'a' : lower + '0';
+        }
+
+        PUT_STRING(whash_ascii);
 #undef PUT_WHBUF
     }
 
