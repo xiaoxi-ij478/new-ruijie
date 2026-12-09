@@ -2,3 +2,5 @@ bin/
 obj/
 *.layout
 *.depend
+include/*.gch
+src/test/test_data.c

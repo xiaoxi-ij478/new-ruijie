@@ -168,7 +168,9 @@ int stage2(struct AppInfo *app_info)
     )
         goto err;
 
-    assert(srbuf->recvbuf_eap->with_type.extra[0] == 16);
+    if (srbuf->recvbuf_eap->with_type.extra[0] != 16)
+        abort();
+
     memcpy(
         app_info->md5_challenge,
         &srbuf->recvbuf_eap->with_type.extra[1],
@@ -180,23 +182,27 @@ int stage2(struct AppInfo *app_info)
         goto err;
     }
 
-    for (unsigned i = 17; i < ntohs(srbuf->recvbuf_eap->header.length) - 5;) {
-        assert(ntohl(*(uint32_t *)&srbuf->recvbuf_eap->with_type.extra[i]) == 0x1311);
+    for (unsigned i = 17; i < ntohs(srbuf->recvbuf_eap->header.length) - 5u;) {
+        if (ntohl(*(uint32_t *)&srbuf->recvbuf_eap->with_type.extra[i]) != 0x1311)
+            abort();
+
         i += 4;
 
         switch (srbuf->recvbuf_eap->with_type.extra[i]) {
             case 0x2E:
-                assert(srbuf->recvbuf_eap->with_type.extra[i + 1] == 3);
+                if (srbuf->recvbuf_eap->with_type.extra[i + 1] != 3)
+                    abort();
+
                 app_info->should_encrypt_password_in_md5_response = (
                         srbuf->recvbuf_eap->with_type.extra[i + 2]
                     );
                 break;
 
             case 0x66: {
-                    assert(srbuf->recvbuf_eap->with_type.extra[i + 1] >= 2);
-                    unsigned service_list_length = (
-                                                       srbuf->recvbuf_eap->with_type.extra[i + 1] - 2
-                                                   );
+                    if (srbuf->recvbuf_eap->with_type.extra[i + 1] < 2)
+                        abort();
+
+                    unsigned service_list_length = srbuf->recvbuf_eap->with_type.extra[i + 1] - 2;
                     puts("service list:");
                     fputs("1. ", stdout);
 
@@ -332,10 +338,10 @@ int stage3(struct AppInfo *app_info)
         goto err;
 
     unsigned current_pos = 0;
-#define VERIFY_PROPERTY_MAGIC_AND_SKIP do { \
-        assert( \
-                ntohl(*(uint32_t *)&srbuf->recvbuf_eap->without_type.extra[current_pos]) == 0x1311 \
-              ); \
+#define VERIFY_PROPERTY_MAGIC_AND_SKIP \
+    do { \
+        if (ntohl(*(uint32_t *)&srbuf->recvbuf_eap->without_type.extra[current_pos]) != 0x1311) \
+            abort(); \
         current_pos += 4; \
     } while (0)
 #define GET_PROPERTY_LENGTH_AND_SKIP ({ \
@@ -356,7 +362,7 @@ int stage3(struct AppInfo *app_info)
         VERIFY_PROPERTY_MAGIC_AND_SKIP;
         unsigned l = GET_PROPERTY_LENGTH_AND_SKIP;
         printf(
-            "remote report latest version: %#x\n",
+            "remote report latest version: %#"PRIx32"\n",
             ntohl(*(uint32_t *)&srbuf->recvbuf_eap->without_type.extra[current_pos])
         );
         current_pos += l;
@@ -384,11 +390,15 @@ int stage3(struct AppInfo *app_info)
                 );
 
         VERIFY_PROPERTY_MAGIC_AND_SKIP;
-        assert(srbuf->recvbuf_eap->without_type.extra[current_pos] == 10);
+
+        if (srbuf->recvbuf_eap->without_type.extra[current_pos] != 10)
+            abort();
+
         current_pos++;
-        app_info->hello_info.hello_enabled = srbuf->recvbuf_eap->without_type.extra[current_pos];
+        app_info->hello_info.hello_enabled =
+            srbuf->recvbuf_eap->without_type.extra[current_pos];
         printf(
-            "remote report eap hello %s enabled, with id %#x and interval %u secs\n",
+            "remote report eap hello %s enabled, with id %#"PRIx32" and interval %"PRIu32" secs\n",
             app_info->hello_info.hello_enabled ? "" : "not",
             ntohl(*(uint32_t *)&srbuf->recvbuf_eap->without_type.extra[current_pos + 1]),
             ntohl(*(uint32_t *)&srbuf->recvbuf_eap->without_type.extra[current_pos + 5])
@@ -399,17 +409,19 @@ int stage3(struct AppInfo *app_info)
 #undef VERIFY_PROPERTY_MAGIC_AND_SKIP
 #undef GET_PROPERTY_LENGTH_AND_SKIP
 
-    while (current_pos < ntohs(srbuf->recvbuf_eap->header.length) - 4) {
-        unsigned magic = ntohl(
-                             *(uint32_t *)&srbuf->recvbuf_eap->without_type.extra[current_pos]
-                         );
+    while (current_pos < ntohs(srbuf->recvbuf_eap->header.length) - 4u) {
+        unsigned magic =
+            ntohl(*(uint32_t *)&srbuf->recvbuf_eap->without_type.extra[current_pos]);
         unsigned char type = srbuf->recvbuf_eap->without_type.extra[current_pos + 4];
         unsigned char length = srbuf->recvbuf_eap->without_type.extra[current_pos + 5];
         current_pos += 6;
-        assert(magic == 0x1311);
-#define GET_U8_AT(pos) (srbuf->recvbuf_eap->without_type.extra[current_pos])
-#define GET_U16_AT(pos) ntohs(*(uint16_t *)&srbuf->recvbuf_eap->without_type.extra[current_pos])
-#define GET_U32_AT(pos) ntohl(*(uint32_t *)&srbuf->recvbuf_eap->without_type.extra[current_pos])
+
+        if (magic != 0x1311)
+            abort();
+
+#define GET_U8_AT(pos) (srbuf->recvbuf_eap->without_type.extra[current_pos + (pos)])
+#define GET_U16_AT(pos) ntohs(*(uint16_t *)&srbuf->recvbuf_eap->without_type.extra[current_pos + (pos)])
+#define GET_U32_AT(pos) ntohl(*(uint32_t *)&srbuf->recvbuf_eap->without_type.extra[current_pos + (pos)])
 
         switch (type) {
             case 0x37:
@@ -447,19 +459,20 @@ int stage3(struct AppInfo *app_info)
 
             case 0x56:
                 // reconnect interval, we do not use this
-                printf("remote report reconnect interval: %u mins\n", GET_U32_AT(0));
+                printf("remote report reconnect interval: %"PRIu32" mins\n", GET_U32_AT(0));
                 break;
 
             case 0x59:
+                app_info->direct_comm_info.sam_hello_interval = GET_U32_AT(0);
                 printf(
-                    "remote report sam hello interval: %u secs\n",
-                    app_info->direct_comm_info.sam_hello_interval = GET_U32_AT(0)
+                    "remote report sam hello interval: %"PRIu32" secs\n",
+                    app_info->direct_comm_info.sam_hello_interval
                 );
                 break;
 
             case 0x5a:
                 printf(
-                    "remote report sam server port: %hu\n",
+                    "remote report sam server port: %"PRIu32"\n",
                     app_info->direct_comm_info.sam_addr.sin_port = GET_U32_AT(0)
                 );
                 break;
@@ -482,7 +495,7 @@ int stage3(struct AppInfo *app_info)
                 fputs("remote report sam encrypt key: ", stdout);
 
                 for (unsigned i = 0; i < 8; i++)
-                    printf("%02x", GET_U8_AT(i));
+                    printf("%02"PRIu8, GET_U8_AT(i));
 
                 putchar('\n');
                 break;
@@ -497,24 +510,24 @@ int stage3(struct AppInfo *app_info)
                 fputs("remote report sam encrypt iv: ", stdout);
 
                 for (unsigned i = 0; i < 8; i++)
-                    printf("%02x", GET_U8_AT(i));
+                    printf("%02"PRIu8, GET_U8_AT(i));
 
                 putchar('\n');
                 break;
 
             case 0x5e:
+                app_info->direct_comm_info.sam_server_utc_timestamp =
+                    be64toh(*(uint64_t*)&srbuf->recvbuf_eap->without_type.extra[current_pos]);
                 printf(
-                    "remote report sam server utc timestamp: %llu\n",
-                    (
-                        app_info->direct_comm_info.sam_server_utc_timestamp = be64toh(
-                                *(uint64_t*)&srbuf->recvbuf_eap->without_type.extra[current_pos]
-                            )
-                    )
+                    "remote report sam server utc timestamp: %"PRIu64"\n",
+                    app_info->direct_comm_info.sam_server_utc_timestamp
                 );
                 break;
 
             case 0x61:
-                assert(GET_U8_AT(0) == 9);
+                if (GET_U8_AT(0) != 9)
+                    abort();
+
                 break;
 
             case 0x65:
@@ -568,33 +581,31 @@ int stage3(struct AppInfo *app_info)
 
             case 0x77:
                 printf(
-                    "remote report %s to show utrust url, with delay %u secs",
+                    "remote report %s to show utrust url, with delay %"PRIu16" secs",
                     GET_U8_AT(0) ? "wants" : "do not want",
                     GET_U16_AT(1)
                 );
                 break;
 
             case 0x79:
+                app_info->direct_comm_info.sam_direct_comm_supported_highest_version =
+                    GET_U8_AT(0);
                 printf(
-                    "remote report direct communication highest version supported: %u\n",
-                    (
-                        app_info->direct_comm_info.sam_direct_comm_supported_highest_version =
-                            GET_U8_AT(0)
-                    )
+                    "remote report direct communication highest version supported: %"PRIu32"\n",
+                    app_info->direct_comm_info.sam_direct_comm_supported_highest_version
                 );
                 break;
 
             case 0x80:
+                app_info->direct_comm_info.sam_direct_comm_heartbeat_flags = GET_U8_AT(0);
                 printf(
-                    "remote report direct communication heartbeat flags: %u\n",
-                    (
-                        app_info->direct_comm_info.sam_direct_comm_heartbeat_flags = GET_U8_AT(0)
-                    )
+                    "remote report direct communication heartbeat flags: %"PRIu32"\n",
+                    app_info->direct_comm_info.sam_direct_comm_heartbeat_flags
                 );
                 break;
 
             default:
-                printf("received unknown property with type %#x\n", type);
+                printf("received unknown property with type %#"PRIx8"\n", type);
                 break;
         }
 

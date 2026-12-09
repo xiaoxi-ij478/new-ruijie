@@ -1,33 +1,5 @@
 #include "common.h"
 
-int get_interface_hwaddr(const char *name, struct sockaddr *ret)
-{
-    if (!name || !ret) {
-        fputs("name or ret ptr null\n", stderr);
-        return -1;
-    }
-
-    int s = socket(AF_PACKET, SOCK_RAW, 0);
-
-    if (s == -1) {
-        perror("could not create socket");
-        return -1;
-    }
-
-    struct ifreq ifr;
-
-    strncpy(ifr.ifr_name, name, IFNAMSIZ);
-
-    if (ioctl(s, SIOCGIFHWADDR, &ifr) < 0) {
-        perror("could not get interface hardware address");
-        close(s);
-        return -1;
-    }
-
-    *ret = ifr.ifr_hwaddr;
-    return 0;
-}
-
 int get_interface_addr(const char *name, struct IPInfo *ret)
 {
     if (!name || !ret) {
@@ -118,7 +90,6 @@ int get_interface_addr(const char *name, struct IPInfo *ret)
 
     while (fgets(buffer, sizeof(buffer), ifinet6fp)) {
         char ifname[50];
-        unsigned b[2];
 
         if (sscanf(buffer, "%*s %*s %*s %*s %*s %s", ifname) < 1) {
             perror("could not parse if_inet6 file");
@@ -127,76 +98,31 @@ int get_interface_addr(const char *name, struct IPInfo *ret)
             return -1;
         }
 
-#define STORE_LOCAL \
-    sscanf( \
-            buffer, \
-            "%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx" \
-            "%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx", \
-            &ret->local_v6addr.sin6_addr.s6_addr[0], \
-            &ret->local_v6addr.sin6_addr.s6_addr[1], \
-            &ret->local_v6addr.sin6_addr.s6_addr[2], \
-            &ret->local_v6addr.sin6_addr.s6_addr[3], \
-            &ret->local_v6addr.sin6_addr.s6_addr[4], \
-            &ret->local_v6addr.sin6_addr.s6_addr[5], \
-            &ret->local_v6addr.sin6_addr.s6_addr[6], \
-            &ret->local_v6addr.sin6_addr.s6_addr[7], \
-            &ret->local_v6addr.sin6_addr.s6_addr[8], \
-            &ret->local_v6addr.sin6_addr.s6_addr[9], \
-            &ret->local_v6addr.sin6_addr.s6_addr[10], \
-            &ret->local_v6addr.sin6_addr.s6_addr[11], \
-            &ret->local_v6addr.sin6_addr.s6_addr[12], \
-            &ret->local_v6addr.sin6_addr.s6_addr[13], \
-            &ret->local_v6addr.sin6_addr.s6_addr[14], \
-            &ret->local_v6addr.sin6_addr.s6_addr[15] \
-          )
-#define STORE_GLOBAL \
-    sscanf( \
-            buffer, \
-            "%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx" \
-            "%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx%02hhx", \
-            &ret->global_v6addr.sin6_addr.s6_addr[0], \
-            &ret->global_v6addr.sin6_addr.s6_addr[1], \
-            &ret->global_v6addr.sin6_addr.s6_addr[2], \
-            &ret->global_v6addr.sin6_addr.s6_addr[3], \
-            &ret->global_v6addr.sin6_addr.s6_addr[4], \
-            &ret->global_v6addr.sin6_addr.s6_addr[5], \
-            &ret->global_v6addr.sin6_addr.s6_addr[6], \
-            &ret->global_v6addr.sin6_addr.s6_addr[7], \
-            &ret->global_v6addr.sin6_addr.s6_addr[8], \
-            &ret->global_v6addr.sin6_addr.s6_addr[9], \
-            &ret->global_v6addr.sin6_addr.s6_addr[10], \
-            &ret->global_v6addr.sin6_addr.s6_addr[11], \
-            &ret->global_v6addr.sin6_addr.s6_addr[12], \
-            &ret->global_v6addr.sin6_addr.s6_addr[13], \
-            &ret->global_v6addr.sin6_addr.s6_addr[14], \
-            &ret->global_v6addr.sin6_addr.s6_addr[15] \
-          )
-
         if (strcmp(ifname, name))
             continue;
 
-        sscanf(buffer,"%02hhx%02hhx", &b[0], &b[1]);
+        unsigned char de[16];
 
-        if (b[0] == 0xfe) {
-            if ((b[1] & 0xc0) == 0x80)
-                STORE_LOCAL;
+        for (unsigned i = 0; i < 16; i++) {
+            char upper = tolower(buffer[i << 1]), lower = tolower(buffer[(i << 1) + 1]);
+            de[i] = (upper > 'a' ? upper - 'a' + 10 : upper - '0') << 4;
+            de[i] |= lower > 'a' ? lower - 'a' + 10 : lower - '0';
+        }
 
-            else if ((b[1] & 0xc0) == 0xc0)
-                STORE_GLOBAL;
+        if ((de[0] & 0xe0) == 0x20 || (de[0] == 0xfe && (de[1] & 0xc0) == 0xc0))
+            memcpy(ret->global_v6addr.sin6_addr.s6_addr, de, sizeof(de));
 
-        } else if ((b[0] & 0xe0) == 0x20)
-            STORE_GLOBAL;
+        else if (de[0] == 0xfe && (de[1] & 0xc0) == 0x80)
+            memcpy(ret->local_v6addr.sin6_addr.s6_addr, de, sizeof(de));
     }
 
-#undef STORE_LOCAL
-#undef STORE_GLOBAL
     close(s);
     return 0;
 }
 
 int send_ether_packet(
     int fd,
-    struct sockaddr_ll *addr,
+    struct sockaddr_ll * addr,
     const void *buf,
     unsigned buflen
 )
@@ -213,7 +139,7 @@ int send_ether_packet(
 
 int recv_ether_packet_with_timeout(
     int fd,
-    struct sockaddr_ll *srcaddr,
+    struct sockaddr_ll * srcaddr,
     void *retbuf,
     unsigned retbuflen,
     unsigned timeout_s
@@ -263,7 +189,7 @@ int recv_ether_packet_with_timeout(
 
 int recv_ether_packet(
     int fd,
-    struct sockaddr_ll *srcaddr,
+    struct sockaddr_ll * srcaddr,
     void *retbuf,
     unsigned retbuflen
 )

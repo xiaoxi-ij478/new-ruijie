@@ -1,6 +1,7 @@
 #ifndef COMMON_H_INCLUDED
 #define COMMON_H_INCLUDED
 
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -9,6 +10,7 @@
 #include <assert.h>
 #include <errno.h>
 #include <signal.h>
+#include <inttypes.h>
 
 #include <endian.h>
 
@@ -24,15 +26,15 @@
 #include <linux/if_packet.h>
 #include <linux/if_ether.h>
 
-#include "hash/crc16.h"
-#include "hash/md5.h"
-#include "hash/whirlpool.h"
-#include "hash/tiger.h"
-#include "hash/sha1.h"
-#include "hash/ripemd128.h"
+#include "crc16.h"
+#include "md5.h"
+#include "whirlpool.h"
+#include "tiger.h"
+#include "sha1.h"
+#include "ripemd128.h"
 
-#include "encrypt/rc4.h"
-#include "encrypt/d3des.h"
+#include "rc4.h"
+#include "d3des.h"
 
 enum IEEE8021XPacketType {
     IEEE8021X_EAP_PACKET,
@@ -150,8 +152,8 @@ static inline struct SendRecvBuffer *alloc_srbuf(
 )
 {
     struct SendRecvBuffer *ret = malloc(sizeof(struct SendRecvBuffer));
-    assert((ret->recvbuf = calloc(1, sendsz)));
-    assert((ret->sendbuf = calloc(1, sendsz)));
+    if (!(ret->recvbuf = calloc(1, sendsz))) abort();
+    if(!(ret->sendbuf = calloc(1, sendsz)))abort();
     ret->sendbuf_ieee8021x = get_ieee8021x_packet(ret->sendbuf);
     ret->recvbuf_ieee8021x = get_ieee8021x_packet(ret->recvbuf);
     ret->sendbuf_eap = get_eap_packet(ret->sendbuf);

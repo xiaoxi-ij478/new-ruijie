@@ -3,7 +3,7 @@
 static struct AppInfo app_info;
 static int sig_pipe[2] = { -1, -1 };
 
-static void handle_sigint(int sig)
+static void handle_sigint(int)
 {
     char i = 0;
     write(sig_pipe[1], &i, 1);
@@ -62,18 +62,16 @@ int main(int argc, char *argv[])
         goto err;
     }
 
-    if (
-        (app_info.ether_socket = socket(AF_PACKET, SOCK_DGRAM, htons(ETH_P_PAE))) == -1
-    ) {
+    app_info.ether_socket = socket(AF_PACKET, SOCK_DGRAM, htons(ETH_P_PAE));
+
+    if (app_info.ether_socket == -1) {
         perror("could not create ether socket");
         goto err;
     }
 
-    if (
-        (
-            app_info.send_addr.sll_ifindex = if_nametoindex(app_info.net_interface_name)
-        ) == -1
-    ) {
+    app_info.send_addr.sll_ifindex = if_nametoindex(app_info.net_interface_name);
+
+    if (app_info.send_addr.sll_ifindex == -1) {
         perror("could not get if index");
         goto err;
     }
@@ -173,7 +171,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    ret = 0;
+    ret = EXIT_SUCCESS;
 err:
 
     if (sig_pipe[0] != -1)

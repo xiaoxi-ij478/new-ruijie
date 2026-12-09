@@ -10,7 +10,9 @@ int check_eap_status_type(
     if (srbuf->recvbuf_eap->header.status_code != expect_status)
         switch (srbuf->recvbuf_eap->header.status_code) {
             case EAP_CODE_FAILURE:
-                assert(ntohl(*(uint32_t *)srbuf->recvbuf_eap->without_type.extra) == 0x1311);
+                if (ntohl(*(uint32_t *)srbuf->recvbuf_eap->without_type.extra) != 0x1311)
+                    abort();
+
                 fputs("error from remote: ", stderr);
                 // TODO convert to utf8
                 fwrite(
@@ -97,7 +99,7 @@ int append_private_properties(
     if (get_interface_hwaddr(app_info->net_interface_name, &hwaddr) == -1)
         return -1;
 
-#define CHECK_BUFSIZ(size) do { if (*bufpos + (size) >= bufsiz) { fputs("buffer will overflow\n", stderr); return -1; } } while (0)
+#define CHECK_BUFSIZ(size) do { if (*bufpos + (size) >= bufsiz) { fputs("buffer will overflow\n", stderr); abort(); } } while (0)
 #define PUT_U32(val) do { CHECK_BUFSIZ(4); *(uint32_t *)(&local_buf[*bufpos]) = htonl(val); *bufpos += 4; } while (0)
 #define PUT_U16(val) do { CHECK_BUFSIZ(2); *(uint16_t *)(&local_buf[*bufpos]) = htons(val); *bufpos += 2; } while (0)
 #define PUT_U8(val) do { CHECK_BUFSIZ(1); local_buf[(*bufpos)++] = (val); } while (0)
@@ -111,28 +113,30 @@ int append_private_properties(
 
         PUT_U32(0x1311);
         PUT_U8(1); // dhcp enabled
-        PUT_U32_RAW(ipinfo.addr.sin_addr.s_addr); // ip addr
-        PUT_U32_RAW(ipinfo.netmask.sin_addr.s_addr); // netmask
-        PUT_U32_RAW(ipinfo.gateway.sin_addr.s_addr); // gateway
-        PUT_U32(0x7F000001); // dns (i was lazy so just fake one, 127.0.0.1)
+        // seems they all can be zero
+        PUT_U32_RAW(0x00000000); // ip addr
+        PUT_U32_RAW(0x00000000); // netmask
+        PUT_U32_RAW(0x00000000); // gateway
+        PUT_U32(0x00000000); // dns
         uint16_t c16 = crc16(&local_buf[*bufpos - 21], 21);
         PUT_U16(c16);
 
-        for (unsigned i = 0; i < 23; i++)
-            local_buf[*bufpos - 23 + i] = scramble(local_buf[*bufpos - 23 + i]);
+        for (int i = 23; i >= 0; i--)
+            local_buf[*bufpos - i] = scramble(local_buf[*bufpos - i]);
     } {
         PUT_U32(0x1311);
-        PUT_STRING_WITH_PADDING("8021x.exe", 32); // app name
+         // app name
+        PUT_STRING_WITH_PADDING("8021x.exe", 32);
     } {
         PUT_U8(0x01);
-        PUT_U8(0x1E);
+        PUT_U8(0x1F);
         PUT_U8(0x01);
         PUT_U8(0x02);
     } {
         PUT_U8(app_info->logout_reason);
         PUT_U32(0x1311);
-        PUT_U8(0x00);
-        PUT_U8(0x00);
+        PUT_U8(0x01);
+        PUT_U8(0xB4);
     }
 #define MAKE_PRIVATE_PROPERTY(length, type) \
     { \
@@ -143,7 +147,8 @@ int append_private_properties(
         PUT_U8((length) + 2); \
     }
     MAKE_PRIVATE_PROPERTY(4, 0x18) {
-        PUT_U32(0x01); // dhcp enabled
+         // dhcp enabled
+        PUT_U32(0x01);
     }
 
     MAKE_PRIVATE_PROPERTY(6, 0x2D) {
@@ -165,7 +170,7 @@ int append_private_properties(
                 rhash_md5_final(&ctx, tmpbuf);
 
                 for (unsigned j = 0; j < 16; j++) {
-                    tmpbuf[j] ^= i >= orig_password_len ? 0 : app_info->password[i];
+                    tmpbuf[j] ^= (i + j < orig_password_len) ? app_info->password[i + j] : 0;
                     PUT_U8(tmpbuf[j]);
                 }
             }
@@ -181,30 +186,41 @@ int append_private_properties(
     }
 
     MAKE_PRIVATE_PROPERTY(1, 0x35) {
+        // ipv6 addr count
         PUT_U8(0);
     }
 
     MAKE_PRIVATE_PROPERTY(16, 0x36) {
+        // no idea what's this
         for (unsigned i = 0; i < 16; i++)
             PUT_U8(0);
     }
 
     MAKE_PRIVATE_PROPERTY(16, 0x38) {
+        // ipv6 link-local addr
         for (unsigned i = 0; i < 16; i++)
             PUT_U8(0);
     }
 
     MAKE_PRIVATE_PROPERTY(16, 0x4E) {
+        // ipv6 global addr
         for (unsigned i = 0; i < 16; i++)
             PUT_U8(0);
     }
 
     MAKE_PRIVATE_PROPERTY(128, 0x4D) {
-        if (app_info->responsing_md5_challenge) {
-            char whbuf[1000] = { 0 };
-            unsigned char whash[64];
-            char whash_ascii[129] = { 0 };
+        char whbuf[1000] = { 0 };
+        unsigned whbuf_length = 0;
+        unsigned char whash[64];
+        char whash_ascii[129] = { 0 };
+#define PUT_WHBUF(byte) \
+    do { \
+        if (whbuf_length >= sizeof(whbuf)) \
+            abort(); \
+        whbuf[whbuf_length++] = byte; \
+    } while (0)
 
+        if (app_info->responsing_md5_challenge) {
             switch ((app_info->md5_challenge[0] + app_info->md5_challenge[3]) % 5) {
                 case 0: {
                         unsigned char mhash1[16], mhash2[16];
@@ -217,16 +233,16 @@ int append_private_properties(
                         rhash_md5_final_Vz(&mctx2, mhash2);
 
                         for (unsigned i = 0; i < sizeof(mhash1); i++)
-                            sprintf(whbuf, "%02x", mhash1[i]);
+                            PUT_WHBUF(mhash1[i]);
 
                         for (unsigned i = 0; i < sizeof(app_info->md5_challenge); i += 2)
-                            sprintf(whbuf, "%02x", app_info->md5_challenge[i]);
+                            PUT_WHBUF(app_info->md5_challenge[i]);
 
                         for (unsigned i = 0; i < sizeof(mhash2); i++)
-                            sprintf(whbuf, "%02x", mhash2[i]);
+                            PUT_WHBUF(mhash2[i]);
 
                         for (unsigned i = 1; i < sizeof(app_info->md5_challenge); i += 2)
-                            sprintf(whbuf, "%02x", app_info->md5_challenge[i]);
+                            PUT_WHBUF(app_info->md5_challenge[i]);
 
                         break;
                     }
@@ -242,16 +258,16 @@ int append_private_properties(
                         rhash_sha1_final_Vz(&sctx2, shash2);
 
                         for (unsigned i = 0; i < sizeof(shash1); i++)
-                            sprintf(whbuf, "%02x", shash1[i]);
+                            PUT_WHBUF(shash1[i]);
 
                         for (unsigned i = 0; i < 6; i++)
-                            sprintf(whbuf, "%02x", app_info->md5_challenge[i]);
+                            PUT_WHBUF(app_info->md5_challenge[i]);
 
-                        for (unsigned i = 0; i < sizeof(shash1); i++)
-                            sprintf(whbuf, "%02x", shash2[i]);
+                        for (unsigned i = 0; i < sizeof(shash2); i++)
+                            PUT_WHBUF(shash2[i]);
 
                         for (unsigned i = 6; i < sizeof(app_info->md5_challenge); i++)
-                            sprintf(whbuf, "%02x", app_info->md5_challenge[i]);
+                            PUT_WHBUF(app_info->md5_challenge[i]);
 
                         break;
                     }
@@ -268,16 +284,16 @@ int append_private_properties(
                         ampheck_ripemd128_finish_Vz(&rctx, rihash);
 
                         for (unsigned i = 0; i < sizeof(shash); i++)
-                            sprintf(whbuf, "%02x", shash[i]);
+                            PUT_WHBUF(shash[i]);
 
                         for (unsigned i = 0; i < 6; i++)
-                            sprintf(whbuf, "%02x", app_info->md5_challenge[i]);
+                            PUT_WHBUF(app_info->md5_challenge[i]);
 
                         for (unsigned i = 0; i < sizeof(rihash); i++)
-                            sprintf(whbuf, "%02x", rihash[i]);
+                            PUT_WHBUF(rihash[i]);
 
                         for (unsigned i = 6; i < sizeof(app_info->md5_challenge); i++)
-                            sprintf(whbuf, "%02x", app_info->md5_challenge[i]);
+                            PUT_WHBUF(app_info->md5_challenge[i]);
 
                         break;
                     }
@@ -294,16 +310,16 @@ int append_private_properties(
                         ampheck_ripemd128_finish_Vz(&rctx, rihash);
 
                         for (unsigned i = 0; i < sizeof(thash); i++)
-                            sprintf(whbuf, "%02x", thash[i]);
+                            PUT_WHBUF(thash[i]);
 
                         for (unsigned i = 0; i < 10; i++)
-                            sprintf(whbuf, "%02x", app_info->md5_challenge[i]);
+                            PUT_WHBUF(app_info->md5_challenge[i]);
 
                         for (unsigned i = 0; i < sizeof(rihash); i++)
-                            sprintf(whbuf, "%02x", rihash[i]);
+                            PUT_WHBUF(rihash[i]);
 
                         for (unsigned i = 10; i < sizeof(app_info->md5_challenge); i++)
-                            sprintf(whbuf, "%02x", app_info->md5_challenge[i]);
+                            PUT_WHBUF(app_info->md5_challenge[i]);
 
                         break;
                     }
@@ -320,16 +336,16 @@ int append_private_properties(
                         rhash_sha1_final_Vz(&sctx, shash);
 
                         for (unsigned i = 0; i < sizeof(thash); i++)
-                            sprintf(whbuf, "%02x", thash[i]);
+                            PUT_WHBUF(thash[i]);
 
                         for (unsigned i = 0; i < 8; i++)
-                            sprintf(whbuf, "%02x", app_info->md5_challenge[i]);
+                            PUT_WHBUF(app_info->md5_challenge[i]);
 
                         for (unsigned i = 0; i < sizeof(shash); i++)
-                            sprintf(whbuf, "%02x", shash[i]);
+                            PUT_WHBUF(shash[i]);
 
                         for (unsigned i = 8; i < sizeof(app_info->md5_challenge); i++)
-                            sprintf(whbuf, "%02x", app_info->md5_challenge[i]);
+                            PUT_WHBUF(app_info->md5_challenge[i]);
 
                         break;
                     }
@@ -337,34 +353,59 @@ int append_private_properties(
 
             whirlpool_ctx wctx;
             rhash_whirlpool_init_Vz(&wctx);
-            rhash_whirlpool_update_Vz(&wctx, whbuf, strlen(whbuf));
+            rhash_whirlpool_update_Vz(&wctx, whbuf, whbuf_length);
             rhash_whirlpool_final_Vz(&wctx, whash);
 
-            for (unsigned i = 0; i < sizeof(whash); i++)
-                sprintf(whash_ascii, "%02x", whash[i]);
+            for (unsigned i = 0, whash_length = 0; i < sizeof(whash); i++) {
+                unsigned char upper = whash[i] >> 4, lower = whash[i] & 0xF;
+                whash_ascii[whash_length++] = upper >= 10 ? upper - 10 + 'a' : upper + '0';
+                whash_ascii[whash_length++] = lower >= 10 ? lower - 10 + 'a' : lower + '0';
+            }
 
             PUT_STRING(whash_ascii);
 
-        } else
-            PUT_STRING(
-                "cedfeb1d7f714546e57ca23b56e1888b"
-                "1c576780b68da2764b2da9badf68fe79"
-                "130740975965232c5a5e36b00c09401d"
-                "0fd81179a318b66587ff9e49aa98f5d0"
-            );
+        } else {
+            unsigned char mhash1[16], mhash2[16];
+            md5_ctx mctx1, mctx2;
+            rhash_md5_init_Vz(&mctx1);
+            rhash_md5_init_Vz(&mctx2);
+            rhash_md5_update_Vz(&mctx1, appdata, sizeof(appdata));
+            rhash_md5_update_Vz(&mctx2, dlldata, sizeof(dlldata));
+            rhash_md5_final_Vz(&mctx1, mhash1);
+            rhash_md5_final_Vz(&mctx2, mhash2);
 
-        /*
-         *  calculated by:
-         *  the vz whirlpool of {
-         *      the vz md5 of g_pAppData @ src/global.cpp +
-         *      "0" * 15 +
-         *      the vz md5 of g_pDllData @ src/global.cpp +
-         *      "0" * 15
-         *  }
-         */
+            for (unsigned i = 0; i < sizeof(mhash1); i++)
+                PUT_WHBUF(mhash1[i]);
+
+            for (unsigned i = 0; i < sizeof(app_info->md5_challenge); i += 2)
+                PUT_WHBUF(0);
+
+            for (unsigned i = 0; i < sizeof(mhash2); i++)
+                PUT_WHBUF(mhash2[i]);
+
+            for (unsigned i = 1; i < sizeof(app_info->md5_challenge); i += 2)
+                PUT_WHBUF(0);
+
+            whirlpool_ctx wctx;
+            rhash_whirlpool_init_Vz(&wctx);
+            rhash_whirlpool_update_Vz(&wctx, whbuf, whbuf_length);
+            rhash_whirlpool_final_Vz(&wctx, whash);
+
+            for (unsigned i = 0, whash_length = 0; i < sizeof(whash); i++) {
+                unsigned char upper = whash[i] >> 4, lower = whash[i] & 0xF;
+                whash_ascii[whash_length++] = upper >= 10 ? upper - 10 + 'a' : upper + '0';
+                whash_ascii[whash_length++] = lower >= 10 ? lower - 10 + 'a' : lower + '0';
+            }
+
+            PUT_STRING(whash_ascii);
+        }
+
+#undef PUT_WHBUF
     }
 
+    // TODO this need to be converted to GBK before sending
     MAKE_PRIVATE_PROPERTY(32, 0x39) {
+        // service name
         PUT_STRING_WITH_PADDING(app_info->service_name, 32);
     }
 

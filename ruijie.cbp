@@ -30,71 +30,122 @@
 					<Add option="-s" />
 				</Linker>
 			</Target>
+			<Target title="arm release">
+				<Option output="bin/arm release/ruijie" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/arm release" />
+				<Option type="1" />
+				<Option compiler="arm-elf-gcc" />
+				<Option use_console_runner="0" />
+				<Compiler>
+					<Add option="-flto" />
+					<Add option="-O2" />
+				</Compiler>
+				<Linker>
+					<Add option="-O2" />
+					<Add option="-flto" />
+					<Add option="-s" />
+					<Add option="-static" />
+					<Add option="-static-libgcc" />
+				</Linker>
+			</Target>
+			<Target title="test debug">
+				<Option output="bin/test debug/ruijie" prefix_auto="1" extension_auto="1" />
+				<Option object_output="obj/test debug/" />
+				<Option type="1" />
+				<Option compiler="gcc" />
+				<Compiler>
+					<Add option="-ggdb3" />
+				</Compiler>
+			</Target>
 		</Build>
 		<Compiler>
-			<Add option="-Wall" />
-			<Add option="-std=gnu11" />
+			<Add option="-std=gnu17" />
+			<Add directory="include" />
 		</Compiler>
-		<Unit filename="common.h" />
-		<Unit filename="const.c">
+		<Unit filename="include/ampheck.h" />
+		<Unit filename="include/byte_order.h" />
+		<Unit filename="include/common.h" />
+		<Unit filename="include/crc16.h" />
+		<Unit filename="include/d3des.h" />
+		<Unit filename="include/md5.h" />
+		<Unit filename="include/rc4.h" />
+		<Unit filename="include/ripemd128.h" />
+		<Unit filename="include/sha1.h" />
+		<Unit filename="include/tiger.h" />
+		<Unit filename="include/ustd.h" />
+		<Unit filename="include/whirlpool.h" />
+		<Unit filename="src/const.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="direct_comm.c">
+		<Unit filename="src/direct_comm.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="encrypt/d3des.c">
+		<Unit filename="src/encrypt/d3des.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="encrypt/d3des.h" />
-		<Unit filename="encrypt/rc4.c">
+		<Unit filename="src/encrypt/rc4.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="encrypt/rc4.h" />
-		<Unit filename="hash/ampheck.h" />
-		<Unit filename="hash/byte_order.c">
+		<Unit filename="src/hash/byte_order.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="hash/byte_order.h" />
-		<Unit filename="hash/crc16.c">
+		<Unit filename="src/hash/crc16.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="hash/md5.c">
+		<Unit filename="src/hash/md5.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="hash/md5.h" />
-		<Unit filename="hash/ripemd128.c">
+		<Unit filename="src/hash/ripemd128.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="hash/ripemd128.h" />
-		<Unit filename="hash/sha1.c">
+		<Unit filename="src/hash/sha1.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="hash/sha1.h" />
-		<Unit filename="hash/tiger.c">
+		<Unit filename="src/hash/tiger.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="hash/tiger.h" />
-		<Unit filename="hash/tiger_sbox.c">
+		<Unit filename="src/hash/tiger_sbox.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="hash/ustd.h" />
-		<Unit filename="hash/whirlpool.c">
+		<Unit filename="src/hash/whirlpool.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="hash/whirlpool.h" />
-		<Unit filename="hash/whirlpool_sbox.c">
+		<Unit filename="src/hash/whirlpool_sbox.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="main.c">
+		<Unit filename="src/main.c">
+			<Option compilerVar="CC" />
+			<Option target="Debug" />
+			<Option target="Release" />
+			<Option target="arm release" />
+		</Unit>
+		<Unit filename="src/net.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="net.c">
+		<Unit filename="src/net_actual.c">
+			<Option compilerVar="CC" />
+			<Option target="Debug" />
+			<Option target="Release" />
+			<Option target="arm release" />
+		</Unit>
+		<Unit filename="src/stages.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="stages.c">
+		<Unit filename="src/test/main_test.c">
 			<Option compilerVar="CC" />
+			<Option target="test debug" />
 		</Unit>
-		<Unit filename="util.c">
+		<Unit filename="src/test/net_test.c">
+			<Option compilerVar="CC" />
+			<Option target="test debug" />
+		</Unit>
+		<Unit filename="src/test/test_data.c">
+			<Option compilerVar="CC" />
+			<Option compile="0" />
+			<Option link="0" />
+			<Option target="test debug" />
+		</Unit>
+		<Unit filename="src/util.c">
 			<Option compilerVar="CC" />
 		</Unit>
 		<Extensions>
