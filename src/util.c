@@ -121,7 +121,7 @@ int append_private_properties(
         uint16_t c16 = crc16(&local_buf[*bufpos - 21], 21);
         PUT_U16(c16);
 
-        for (int i = 22; i >= 0; i--)
+        for (int i = 23; i > 0; i--)
             local_buf[*bufpos - i] = scramble(local_buf[*bufpos - i]);
     } {
         PUT_U32(0x1311);
@@ -360,6 +360,8 @@ int append_private_properties(
             }
 
         } else {
+            // NOTE! this part requires to put ASCII representation
+            // of bytes into `whbuf`
             unsigned char mhash1[16], mhash2[16];
             md5_ctx mctx1, mctx2;
             rhash_md5_init_Vz(&mctx1);
