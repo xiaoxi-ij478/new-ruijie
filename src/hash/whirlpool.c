@@ -23,8 +23,8 @@
 #include <assert.h>
 #include <string.h>
 #include <stdio.h>
-#include "byte_order.h"
-#include "whirlpool.h"
+#include "hash/byte_order.h"
+#include "hash/whirlpool.h"
 
 /**
  * Initialize context before calculaing hash.

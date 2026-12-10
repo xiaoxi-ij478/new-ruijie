@@ -59,18 +59,21 @@
 			<Add option="-std=gnu17" />
 			<Add directory="include" />
 		</Compiler>
-		<Unit filename="include/ampheck.h" />
-		<Unit filename="include/byte_order.h" />
-		<Unit filename="include/common.h" />
-		<Unit filename="include/crc16.h" />
-		<Unit filename="include/d3des.h" />
-		<Unit filename="include/md5.h" />
-		<Unit filename="include/rc4.h" />
-		<Unit filename="include/ripemd128.h" />
-		<Unit filename="include/sha1.h" />
-		<Unit filename="include/tiger.h" />
-		<Unit filename="include/ustd.h" />
-		<Unit filename="include/whirlpool.h" />
+		<Unit filename="include/common.h">
+			<Option compilerVar="CC" />
+			<Option compile="1" />
+		</Unit>
+		<Unit filename="include/encrypt/d3des.h" />
+		<Unit filename="include/encrypt/rc4.h" />
+		<Unit filename="include/hash/ampheck.h" />
+		<Unit filename="include/hash/byte_order.h" />
+		<Unit filename="include/hash/crc16.h" />
+		<Unit filename="include/hash/md5.h" />
+		<Unit filename="include/hash/ripemd128.h" />
+		<Unit filename="include/hash/sha1.h" />
+		<Unit filename="include/hash/tiger.h" />
+		<Unit filename="include/hash/ustd.h" />
+		<Unit filename="include/hash/whirlpool.h" />
 		<Unit filename="src/const.c">
 			<Option compilerVar="CC" />
 		</Unit>

@@ -26,15 +26,15 @@
 #include <linux/if_packet.h>
 #include <linux/if_ether.h>
 
-#include "crc16.h"
-#include "md5.h"
-#include "whirlpool.h"
-#include "tiger.h"
-#include "sha1.h"
-#include "ripemd128.h"
+#include "hash/crc16.h"
+#include "hash/md5.h"
+#include "hash/whirlpool.h"
+#include "hash/tiger.h"
+#include "hash/sha1.h"
+#include "hash/ripemd128.h"
 
-#include "rc4.h"
-#include "d3des.h"
+#include "encrypt/rc4.h"
+#include "encrypt/d3des.h"
 
 enum IEEE8021XPacketType {
     IEEE8021X_EAP_PACKET,
@@ -153,7 +153,7 @@ static inline struct SendRecvBuffer *alloc_srbuf(
 {
     struct SendRecvBuffer *ret = malloc(sizeof(struct SendRecvBuffer));
 
-    if (!(ret->recvbuf = calloc(1, sendsz)))
+    if (!(ret->recvbuf = calloc(1, recvsz)))
         abort();
 
     if (!(ret->sendbuf = calloc(1, sendsz)))

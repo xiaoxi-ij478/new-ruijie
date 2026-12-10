@@ -16,8 +16,8 @@
  */
 
 #include <string.h>
-#include "byte_order.h"
-#include "sha1.h"
+#include "hash/byte_order.h"
+#include "hash/sha1.h"
 
 /**
  * Initialize context before calculaing hash.

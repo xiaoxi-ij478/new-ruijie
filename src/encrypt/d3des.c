@@ -14,7 +14,7 @@
  * Copyright (c) 1988,1989,1990,1991,1992 by Richard Outerbridge.
  * (GEnie : OUTER; CIS : [71755,204]) Graven Imagery, 1992.
  */
-#include "d3des.h"
+#include "encrypt/d3des.h"
 
 static void scrunch(uint8_t *, uint32_t *);
 static void unscrun(uint32_t *, uint8_t *);

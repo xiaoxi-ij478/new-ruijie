@@ -17,8 +17,8 @@
  */
 
 #include <string.h>
-#include "byte_order.h"
-#include "tiger.h"
+#include "hash/byte_order.h"
+#include "hash/tiger.h"
 
 /**
  * Initialize algorithm context before calculaing hash.

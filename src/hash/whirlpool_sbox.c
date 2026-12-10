@@ -14,7 +14,7 @@
  * or FITNESS FOR A PARTICULAR PURPOSE.  Use this program  at  your own risk!
  */
 
-#include "byte_order.h"
+#include "hash/byte_order.h"
 
 uint64_t rhash_whirlpool_sbox[8][256] = {
 	{

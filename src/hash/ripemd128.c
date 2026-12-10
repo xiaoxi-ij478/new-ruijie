@@ -20,8 +20,8 @@
 #include <string.h>
 #include <stdio.h>
 
-#include "ampheck.h"
-#include "ripemd128.h"
+#include "hash/ampheck.h"
+#include "hash/ripemd128.h"
 
 #define RIPEMD128_R1(x, y, z)  (x ^ y ^ z)
 #define RIPEMD128_R2(x, y, z)  (((x & y) | (~x & z)) + 0x5a827999)

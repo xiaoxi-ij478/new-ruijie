@@ -1,5 +1,5 @@
 #include <string.h>
-#include "rc4.h"
+#include "encrypt/rc4.h"
 
 static inline void swap(uint8_t *s1, uint8_t *s2)
 {
