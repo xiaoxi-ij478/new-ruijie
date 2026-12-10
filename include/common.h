@@ -104,9 +104,9 @@ struct SendRecvBuffer {
 };
 
 struct HelloInfo {
-    bool hello_enabled;
     unsigned hello_id;
     unsigned hello_interval;
+    bool hello_enabled;
 };
 
 struct DirectCommInfo {
@@ -114,9 +114,9 @@ struct DirectCommInfo {
     struct sockaddr_in sam_addr;
     uint8_t sam_encrypt_key[8];
     uint8_t sam_encrypt_iv[8];
-    uint64_t sam_server_utc_timestamp;
     unsigned char sam_direct_comm_supported_highest_version;
     unsigned char sam_direct_comm_heartbeat_flags;
+    uint64_t sam_server_utc_timestamp;
 };
 
 struct AppInfo {
@@ -129,10 +129,10 @@ struct AppInfo {
     uint8_t md5_challenge[16];
     uint8_t last_recv_eap_id;
     uint8_t unknown_number_1;
-    unsigned current_stage;
-    unsigned logout_reason;
     bool should_encrypt_password_in_md5_response;
     bool responsing_md5_challenge;
+    unsigned current_stage;
+    unsigned logout_reason;
     struct HelloInfo hello_info;
     struct DirectCommInfo direct_comm_info;
 };
