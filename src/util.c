@@ -125,7 +125,7 @@ int append_private_properties(
             local_buf[*bufpos - i] = scramble(local_buf[*bufpos - i]);
     } {
         PUT_U32(0x1311);
-         // app name
+        // app name
         PUT_STRING_WITH_PADDING("8021x.exe", 32);
     } {
         PUT_U8(0x01);
@@ -147,7 +147,7 @@ int append_private_properties(
         PUT_U8((length) + 2); \
     }
     MAKE_PRIVATE_PROPERTY(4, 0x18) {
-         // dhcp enabled
+        // dhcp enabled
         PUT_U32(0x01);
     }
 
@@ -209,7 +209,7 @@ int append_private_properties(
     }
 
     MAKE_PRIVATE_PROPERTY(128, 0x4D) {
-        char whbuf[1000] = { 0 };
+        unsigned char whbuf[60] = { 0 };
         unsigned whbuf_length = 0;
         unsigned char whash[64];
         char whash_ascii[129] = { 0 };
@@ -372,7 +372,6 @@ int append_private_properties(
 
             for (unsigned i = 1; i < sizeof(app_info->md5_challenge); i += 2)
                 PUT_WHBUF(0);
-
         }
 
         whirlpool_ctx wctx;

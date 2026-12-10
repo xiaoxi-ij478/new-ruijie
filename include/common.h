@@ -152,8 +152,13 @@ static inline struct SendRecvBuffer *alloc_srbuf(
 )
 {
     struct SendRecvBuffer *ret = malloc(sizeof(struct SendRecvBuffer));
-    if (!(ret->recvbuf = calloc(1, sendsz))) abort();
-    if(!(ret->sendbuf = calloc(1, sendsz)))abort();
+
+    if (!(ret->recvbuf = calloc(1, sendsz)))
+        abort();
+
+    if (!(ret->sendbuf = calloc(1, sendsz)))
+        abort();
+
     ret->sendbuf_ieee8021x = get_ieee8021x_packet(ret->sendbuf);
     ret->recvbuf_ieee8021x = get_ieee8021x_packet(ret->recvbuf);
     ret->sendbuf_eap = get_eap_packet(ret->sendbuf);
@@ -173,16 +178,15 @@ static inline void free_srbuf(struct SendRecvBuffer *b)
 
 static inline uint8_t scramble(uint8_t b)
 {
-    return (
-               ((~b & 0x80) >> 7) |
-               ((~b & 0x40) >> 5) |
-               ((~b & 0x20) >> 3) |
-               ((~b & 0x10) >> 1) |
-               ((~b & 0x08) << 1) |
-               ((~b & 0x04) << 3) |
-               ((~b & 0x02) << 5) |
-               ((~b & 0x01) << 7)
-           );
+    return
+        ((~b & 0x80) >> 7) |
+        ((~b & 0x40) >> 5) |
+        ((~b & 0x20) >> 3) |
+        ((~b & 0x10) >> 1) |
+        ((~b & 0x08) << 1) |
+        ((~b & 0x04) << 3) |
+        ((~b & 0x02) << 5) |
+        ((~b & 0x01) << 7);
 }
 
 extern const unsigned char appdata[1820];

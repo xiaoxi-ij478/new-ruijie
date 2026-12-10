@@ -21,12 +21,9 @@
 				<Option type="1" />
 				<Option compiler="gcc" />
 				<Compiler>
-					<Add option="-flto" />
 					<Add option="-O2" />
 				</Compiler>
 				<Linker>
-					<Add option="-flto" />
-					<Add option="-O2" />
 					<Add option="-s" />
 				</Linker>
 			</Target>
