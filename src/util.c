@@ -25,7 +25,11 @@ int check_eap_status_type(
                 return -1;
 
             default:
-                fputs("remote returned unknown status code\n", stderr);
+                fprintf(
+                    stderr,
+                    "remote returned unknown status code %"PRIu8"\n",
+                    srbuf->recvbuf_eap->header.status_code
+                );
                 return -1;
         }
 
@@ -136,7 +140,7 @@ int append_private_properties(
         PUT_U8(app_info->logout_reason);
         PUT_U32(0x1311);
         PUT_U8(0x01);
-        PUT_U8(0xB4);
+        PUT_U8(app_info->unknown_number_1);
     }
 #define MAKE_PRIVATE_PROPERTY(length, type) \
     { \

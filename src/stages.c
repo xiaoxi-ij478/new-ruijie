@@ -5,6 +5,7 @@ int stage1(struct AppInfo *app_info)
     int ret = -1;
     struct SendRecvBuffer *srbuf = alloc_srbuf(2000, 2000);
     app_info->current_stage = 1;
+    app_info->unknown_number_1 = 0xB4;
     puts("sending eapol start pkg...");
     srbuf->sendbuflen = sizeof(struct IEEE8021XPacketHeader);
     srbuf->sendbuf_ieee8021x->header.version = 1;
@@ -81,11 +82,9 @@ int stage2(struct AppInfo *app_info)
     int ret = -1;
     struct SendRecvBuffer *srbuf = alloc_srbuf(2000, 2000);
     app_info->current_stage = 2;
-    srbuf->sendbuflen = (
-                            sizeof(struct IEEE8021XPacketHeader) +
-                            sizeof(struct EAPPacketHeader) +
-                            1
-                        );
+    app_info->unknown_number_1 = 0xB4;
+    srbuf->sendbuflen =
+        sizeof(struct IEEE8021XPacketHeader) + sizeof(struct EAPPacketHeader) + 1;
     srbuf->sendbuf_ieee8021x->header.version = 1;
     srbuf->sendbuf_ieee8021x->header.type = IEEE8021X_EAP_PACKET;
     srbuf->sendbuf_ieee8021x->header.length = htons(5 + strlen(app_info->username));
@@ -236,11 +235,10 @@ int stage3(struct AppInfo *app_info)
     int ret = -1;
     struct SendRecvBuffer *srbuf = alloc_srbuf(2000, 2000);
     app_info->current_stage = 3;
-    srbuf->sendbuflen = (
-                            sizeof(struct IEEE8021XPacketHeader) +
-                            sizeof(struct EAPPacketHeader) +
-                            1
-                        );
+    app_info->unknown_number_1 = 0xC4;
+    app_info->responsing_md5_challenge = true;
+    srbuf->sendbuflen =
+        sizeof(struct IEEE8021XPacketHeader) + sizeof(struct EAPPacketHeader) + 1;
     srbuf->sendbuf_ieee8021x->header.version = 1;
     srbuf->sendbuf_ieee8021x->header.type = IEEE8021X_EAP_PACKET;
     srbuf->sendbuf_ieee8021x->header.length = htons(
@@ -326,7 +324,6 @@ int stage3(struct AppInfo *app_info)
         goto err;
 
     puts("got reply");
-    app_info->responsing_md5_challenge = false;
 
     if (srbuf->recvbuf_ieee8021x->header.type != IEEE8021X_EAP_PACKET) {
         fputs("reply packet type is not eap packet\n", stderr);
@@ -629,6 +626,8 @@ int stage4(struct AppInfo*app_info)
     int ret = -1;
     struct SendRecvBuffer *srbuf = alloc_srbuf(2000, 0);
     app_info->current_stage = 4;
+    app_info->unknown_number_1 = 0xB4;
+    app_info->responsing_md5_challenge = false;
     srbuf->sendbuflen = sizeof(struct IEEE8021XPacketHeader);
     srbuf->sendbuf_ieee8021x->header.version = 1;
     srbuf->sendbuf_ieee8021x->header.type = IEEE8021X_EAPOL_LOGOFF;

@@ -127,9 +127,10 @@ struct AppInfo {
     char *service_name;
     char *net_interface_name;
     uint8_t md5_challenge[16];
+    uint8_t last_recv_eap_id;
+    uint8_t unknown_number_1;
     unsigned current_stage;
     unsigned logout_reason;
-    uint8_t last_recv_eap_id;
     bool should_encrypt_password_in_md5_response;
     bool responsing_md5_challenge;
     struct HelloInfo hello_info;
