@@ -209,7 +209,7 @@ int append_private_properties(
     }
 
     MAKE_PRIVATE_PROPERTY(128, 0x4D) {
-        unsigned char whbuf[60] = { 0 };
+        unsigned char whbuf[100] = { 0 };
         unsigned whbuf_length = 0;
         unsigned char whash[64];
         char whash_ascii[129] = { 0 };
@@ -217,7 +217,15 @@ int append_private_properties(
     do { \
         if (whbuf_length >= sizeof(whbuf)) \
             abort(); \
-        whbuf[whbuf_length++] = byte; \
+        whbuf[whbuf_length++] = (byte); \
+    } while (0)
+#define PUT_WHBUF_ASCII(byte) \
+    do { \
+        if (whbuf_length + 1 >= sizeof(whbuf)) \
+            abort(); \
+        unsigned char upper = (byte) >> 4, lower = (byte) & 0xF; \
+        whbuf[whbuf_length++] = upper >= 10 ? upper - 10 + 'a' : upper + '0'; \
+        whbuf[whbuf_length++] = lower >= 10 ? lower - 10 + 'a' : lower + '0'; \
     } while (0)
 
         if (app_info->responsing_md5_challenge) {
@@ -362,16 +370,16 @@ int append_private_properties(
             rhash_md5_final_Vz(&mctx2, mhash2);
 
             for (unsigned i = 0; i < sizeof(mhash1); i++)
-                PUT_WHBUF(mhash1[i]);
+                PUT_WHBUF_ASCII(mhash1[i]);
 
-            for (unsigned i = 0; i < sizeof(app_info->md5_challenge); i += 2)
-                PUT_WHBUF(0);
+            for (unsigned i = 0; i < 8; i++)
+                PUT_WHBUF_ASCII(0);
 
             for (unsigned i = 0; i < sizeof(mhash2); i++)
-                PUT_WHBUF(mhash2[i]);
+                PUT_WHBUF_ASCII(mhash2[i]);
 
-            for (unsigned i = 1; i < sizeof(app_info->md5_challenge); i += 2)
-                PUT_WHBUF(0);
+            for (unsigned i = 0; i < 8; i++)
+                PUT_WHBUF_ASCII(0);
         }
 
         whirlpool_ctx wctx;
@@ -387,6 +395,7 @@ int append_private_properties(
 
         PUT_STRING(whash_ascii);
 #undef PUT_WHBUF
+#undef PUT_WHBUF_ASCII
     }
 
     // TODO this need to be converted to GBK before sending

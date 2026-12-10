@@ -102,6 +102,7 @@ int stage2(struct AppInfo *app_info)
                              srbuf->sendbufsiz - srbuf->sendbuflen - 1,
                              strlen(app_info->username)
                          );
+    app_info->responsing_md5_challenge = false;
 
     if (
         append_private_properties(
@@ -286,7 +287,6 @@ int stage3(struct AppInfo *app_info)
     )
         goto err;
 
-    app_info->responsing_md5_challenge = false;
     puts("sending eap md5 challenge pkg...");
 
     if (
@@ -326,6 +326,7 @@ int stage3(struct AppInfo *app_info)
         goto err;
 
     puts("got reply");
+    app_info->responsing_md5_challenge = false;
 
     if (srbuf->recvbuf_ieee8021x->header.type != IEEE8021X_EAP_PACKET) {
         fputs("reply packet type is not eap packet\n", stderr);
